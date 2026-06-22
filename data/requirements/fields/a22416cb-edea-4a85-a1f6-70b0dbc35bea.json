@@ -1,0 +1,19 @@
+{
+  "id": "a22416cb-edea-4a85-a1f6-70b0dbc35bea",
+  "collection_point_id": "f6520f3c-08d9-4b3a-8b09-d11d930d1750",
+  "name": "行业准入许可证",
+  "data_type": "string",
+  "validation_rules": {
+    "required": true,
+    "min_length": null,
+    "max_length": null,
+    "min_value": null,
+    "max_value": null,
+    "pattern": null,
+    "enum_values": null
+  },
+  "erp_mapping": null,
+  "source_id": "f9ddd906-9d2c-4d64-9aff-b89540b704de",
+  "created_at": "2026-06-15T20:48:49.434702",
+  "updated_at": null
+}

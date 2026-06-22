@@ -1,0 +1,22 @@
+{
+  "decision_id": "3dd50785-0bbe-493d-b0c8-61d2ca664337",
+  "completeness_score": 0.0,
+  "flags": [
+    {
+      "code": "FEEDBACK_LOOP_BREAK",
+      "message": "Decision 'What - 准入标准决策' (3dd50785-0bbe-493d-b0c8-61d2ca664337) has no outgoing relations. Consider adding a feedback loop or conflict relation to track decision outcomes.",
+      "affected_entities": [
+        "3dd50785-0bbe-493d-b0c8-61d2ca664337"
+      ]
+    },
+    {
+      "code": "ORPHAN_INFO",
+      "message": "InfoDimension 'What - 准入标准' (a559187c-c997-4416-bd27-7f032ecb065d) is not referenced by any decision via a 'depends_on' relation.",
+      "affected_entities": [
+        "a559187c-c997-4416-bd27-7f032ecb065d"
+      ]
+    }
+  ],
+  "passed": false,
+  "checked_at": "2026-06-15T12:52:28.188660Z"
+}

@@ -1,0 +1,12 @@
+{
+  "id": "b412a12c-92ce-45d3-938b-d0122d519474",
+  "decision_id": "e2a7cfd8-9d91-4f6b-92f2-239f03e1dcb8",
+  "name": "Why - 风险评估",
+  "completeness_score": 0.5,
+  "source_type": "AI",
+  "description": "评估供应商带来的潜在风险",
+  "collection_points": [],
+  "gaps": [],
+  "created_at": "2026-06-15T20:49:38.097178",
+  "updated_at": "2026-06-15T20:49:38.097178"
+}

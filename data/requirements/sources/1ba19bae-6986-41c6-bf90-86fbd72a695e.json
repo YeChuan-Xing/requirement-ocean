@@ -1,0 +1,19 @@
+{
+  "id": "1ba19bae-6986-41c6-bf90-86fbd72a695e",
+  "name": "",
+  "type": "MANUAL_INPUT",
+  "config": {
+    "endpoint": null,
+    "auth_method": null,
+    "headers": null,
+    "mapping": null,
+    "reference": "ERP_VENDOR_TABLE"
+  },
+  "sla": {
+    "response_time_ms": null,
+    "availability": 0.99,
+    "refresh_interval": null
+  },
+  "created_at": null,
+  "updated_at": null
+}

@@ -1,0 +1,19 @@
+{
+  "id": "f1e8adb9-8aa3-49e6-b13c-0bdc1215f327",
+  "collection_point_id": "ba27370e-3fec-48bd-948a-42520b7703a3",
+  "name": "历史违约记录",
+  "data_type": "string",
+  "validation_rules": {
+    "required": false,
+    "min_length": null,
+    "max_length": null,
+    "min_value": null,
+    "max_value": null,
+    "pattern": null,
+    "enum_values": null
+  },
+  "erp_mapping": null,
+  "source_id": "f1770466-91f9-4c6b-8861-d27e3aee8ee2",
+  "created_at": "2026-06-15T20:49:57.548971",
+  "updated_at": null
+}

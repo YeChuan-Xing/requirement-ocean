@@ -1,0 +1,19 @@
+{
+  "id": "c1137e79-410e-449e-8c82-5490b65a2250",
+  "name": "",
+  "type": "EXTERNAL_API",
+  "config": {
+    "endpoint": null,
+    "auth_method": null,
+    "headers": null,
+    "mapping": null,
+    "reference": "EXTERNAL_API"
+  },
+  "sla": {
+    "response_time_ms": null,
+    "availability": 0.99,
+    "refresh_interval": null
+  },
+  "created_at": null,
+  "updated_at": null
+}

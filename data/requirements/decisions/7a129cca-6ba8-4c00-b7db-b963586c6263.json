@@ -1,0 +1,11 @@
+{
+  "id": "7a129cca-6ba8-4c00-b7db-b963586c6263",
+  "domain_id": "b7df1539-f0eb-415b-aab8-d17e7813e335",
+  "name": "Why - 风险评估决策",
+  "decision_type": "semi",
+  "trigger_condition": "",
+  "output_type": "approval",
+  "info_dimensions": [],
+  "created_at": "2026-06-15T20:52:28.143380",
+  "updated_at": "2026-06-15T20:52:28.143380"
+}

@@ -1,0 +1,19 @@
+{
+  "id": "45b8475a-3cf2-4695-b41c-a5f2aafc1c67",
+  "name": "",
+  "type": "MANUAL_INPUT",
+  "config": {
+    "endpoint": null,
+    "auth_method": null,
+    "headers": null,
+    "mapping": null,
+    "reference": "MANUAL_INPUT"
+  },
+  "sla": {
+    "response_time_ms": null,
+    "availability": 0.99,
+    "refresh_interval": null
+  },
+  "created_at": null,
+  "updated_at": null
+}

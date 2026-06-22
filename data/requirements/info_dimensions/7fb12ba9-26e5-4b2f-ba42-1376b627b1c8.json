@@ -1,0 +1,12 @@
+{
+  "id": "7fb12ba9-26e5-4b2f-ba42-1376b627b1c8",
+  "decision_id": "a793d2d7-48dd-4fd3-bfe3-7268ebdd87a1",
+  "name": "Who - 供应商主体",
+  "completeness_score": 0.8,
+  "source_type": "ERP",
+  "description": "识别供应商基本信息和主体资质",
+  "collection_points": [],
+  "gaps": [],
+  "created_at": "2026-06-15T20:49:57.548971",
+  "updated_at": "2026-06-15T20:49:57.548971"
+}

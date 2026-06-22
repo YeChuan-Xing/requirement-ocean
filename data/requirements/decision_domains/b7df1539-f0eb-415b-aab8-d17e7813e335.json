@@ -1,0 +1,11 @@
+{
+  "id": "b7df1539-f0eb-415b-aab8-d17e7813e335",
+  "name": "供应商准入管理",
+  "business_context": "企业需要对新供应商进行准入评估，决定是否允许其进入合格供应商名录",
+  "owner": "",
+  "status": "draft",
+  "version": "1.0.0",
+  "decisions": [],
+  "created_at": "2026-06-15T20:52:28.143380",
+  "updated_at": "2026-06-15T20:52:28.143380"
+}

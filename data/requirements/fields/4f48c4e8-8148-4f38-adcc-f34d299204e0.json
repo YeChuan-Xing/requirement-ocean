@@ -1,0 +1,19 @@
+{
+  "id": "4f48c4e8-8148-4f38-adcc-f34d299204e0",
+  "collection_point_id": "f6520f3c-08d9-4b3a-8b09-d11d930d1750",
+  "name": "最低注册资金",
+  "data_type": "number",
+  "validation_rules": {
+    "required": false,
+    "min_length": null,
+    "max_length": null,
+    "min_value": null,
+    "max_value": null,
+    "pattern": null,
+    "enum_values": null
+  },
+  "erp_mapping": null,
+  "source_id": "5442c18d-60a0-4cf7-94fb-68912ddc6f75",
+  "created_at": "2026-06-15T20:48:49.434702",
+  "updated_at": null
+}

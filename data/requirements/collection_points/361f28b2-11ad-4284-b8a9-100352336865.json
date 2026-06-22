@@ -1,0 +1,17 @@
+{
+  "id": "361f28b2-11ad-4284-b8a9-100352336865",
+  "dimension_id": "7455fb41-df17-49e5-9882-cd762e54a92d",
+  "name": "What - 准入标准采集",
+  "collection_type": "form",
+  "ui_spec": {
+    "widget": "form",
+    "label": "What - 准入标准",
+    "form_name": null,
+    "fields": [],
+    "layout": null
+  },
+  "api_spec": null,
+  "fields": [],
+  "created_at": "2026-06-15T20:49:57.548971",
+  "updated_at": null
+}

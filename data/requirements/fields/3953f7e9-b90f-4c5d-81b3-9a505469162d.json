@@ -1,0 +1,19 @@
+{
+  "id": "3953f7e9-b90f-4c5d-81b3-9a505469162d",
+  "collection_point_id": "d9289982-58d5-4bf2-b19a-f7708ef6ac61",
+  "name": "征信评分",
+  "data_type": "number",
+  "validation_rules": {
+    "required": true,
+    "min_length": null,
+    "max_length": null,
+    "min_value": null,
+    "max_value": null,
+    "pattern": null,
+    "enum_values": null
+  },
+  "erp_mapping": null,
+  "source_id": "c1137e79-410e-449e-8c82-5490b65a2250",
+  "created_at": "2026-06-15T20:52:28.143380",
+  "updated_at": null
+}

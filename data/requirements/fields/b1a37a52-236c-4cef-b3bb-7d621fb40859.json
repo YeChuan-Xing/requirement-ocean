@@ -1,0 +1,19 @@
+{
+  "id": "b1a37a52-236c-4cef-b3bb-7d621fb40859",
+  "collection_point_id": "3b61ca22-3f8b-434f-9808-f065b9ce8168",
+  "name": "注册资金",
+  "data_type": "number",
+  "validation_rules": {
+    "required": true,
+    "min_length": null,
+    "max_length": null,
+    "min_value": null,
+    "max_value": null,
+    "pattern": null,
+    "enum_values": null
+  },
+  "erp_mapping": null,
+  "source_id": "ef1e79f0-5386-4844-ae18-5639d854dde0",
+  "created_at": "2026-06-15T20:49:57.548971",
+  "updated_at": null
+}

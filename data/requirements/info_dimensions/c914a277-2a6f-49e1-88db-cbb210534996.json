@@ -1,0 +1,12 @@
+{
+  "id": "c914a277-2a6f-49e1-88db-cbb210534996",
+  "decision_id": "0be5560b-5148-4a4a-8fe7-d678c776005d",
+  "name": "What - 准入标准",
+  "completeness_score": 0.6,
+  "source_type": "MANUAL",
+  "description": "定义供应商需要满足的准入条件和评估维度",
+  "collection_points": [],
+  "gaps": [],
+  "created_at": "2026-06-15T20:48:49.434702",
+  "updated_at": "2026-06-15T20:48:49.434702"
+}

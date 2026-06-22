@@ -1,0 +1,19 @@
+{
+  "id": "feebe4eb-8383-4098-96e9-d608f9f04dbc",
+  "collection_point_id": "c58ab2ef-a7c2-495e-bcfb-ce239e36a4cc",
+  "name": "统一社会信用代码",
+  "data_type": "string",
+  "validation_rules": {
+    "required": true,
+    "min_length": null,
+    "max_length": null,
+    "min_value": null,
+    "max_value": null,
+    "pattern": null,
+    "enum_values": null
+  },
+  "erp_mapping": null,
+  "source_id": "f21a5e6f-fb72-441c-abcb-0c9c8ede3a9b",
+  "created_at": "2026-06-15T20:52:28.143380",
+  "updated_at": null
+}

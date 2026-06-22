@@ -1,0 +1,19 @@
+{
+  "id": "9e6a36f9-14db-4de1-904b-90c573167a4b",
+  "collection_point_id": "361f28b2-11ad-4284-b8a9-100352336865",
+  "name": "资质证书类型",
+  "data_type": "string",
+  "validation_rules": {
+    "required": true,
+    "min_length": null,
+    "max_length": null,
+    "min_value": null,
+    "max_value": null,
+    "pattern": null,
+    "enum_values": null
+  },
+  "erp_mapping": null,
+  "source_id": "30574f01-64e5-41da-a386-1ee5824941d0",
+  "created_at": "2026-06-15T20:49:57.548971",
+  "updated_at": null
+}

@@ -1,0 +1,498 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://requirement-ocean.ai/schemas/requirement-v1.json",
+  "title": "Requirement Ontology Schema V1",
+  "description": "JSON Schema for the Requirement Ontology - Information Collector Paradigm for Software Systems",
+  "type": "object",
+  "definitions": {
+    "DecisionDomain": {
+      "type": "object",
+      "description": "Decision Domain - Top level entity representing a group of related decisions (equivalent to Epic in traditional SDLC)",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the decision domain"
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of the decision domain"
+        },
+        "business_context": {
+          "type": "string",
+          "description": "Business context describing the domain's purpose and scope"
+        },
+        "owner": {
+          "type": "string",
+          "description": "Owner or responsible person for this decision domain"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["draft", "in_review", "approved", "archived"],
+          "description": "Current status of the decision domain"
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+(\\.\\d+)?$",
+          "description": "Semantic version string (e.g., 1.0, 1.1, 2.0)"
+        },
+        "decisions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Decision"
+          },
+          "description": "List of decisions contained in this domain"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO 8601 timestamp of creation"
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO 8601 timestamp of last update"
+        }
+      },
+      "required": ["id", "name", "business_context", "status", "version"]
+    },
+    "Decision": {
+      "type": "object",
+      "description": "Decision - A single executable decision within a domain (equivalent to Feature in traditional SDLC)",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the decision"
+        },
+        "domain_id": {
+          "type": "string",
+          "description": "Reference to the parent DecisionDomain id"
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of the decision"
+        },
+        "decision_type": {
+          "type": "string",
+          "enum": ["auto", "semi", "manual"],
+          "description": "Type of decision: auto (fully automated), semi (AI suggestion + human approval), manual (human only)"
+        },
+        "trigger_condition": {
+          "type": "string",
+          "description": "Condition that triggers this decision (e.g., 'supplier registration', 'price > 10000')"
+        },
+        "output_type": {
+          "type": "string",
+          "description": "Type of output this decision produces"
+        },
+        "info_dimensions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/InfoDimension"
+          },
+          "description": "List of information dimensions this decision depends on"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO 8601 timestamp of creation"
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO 8601 timestamp of last update"
+        }
+      },
+      "required": ["id", "domain_id", "name", "decision_type", "trigger_condition"]
+    },
+    "InfoDimension": {
+      "type": "object",
+      "description": "Information Dimension - An information collection dimension that a decision depends on (equivalent to Story in traditional SDLC)",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the information dimension"
+        },
+        "decision_id": {
+          "type": "string",
+          "description": "Reference to the parent Decision id"
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of the information dimension"
+        },
+        "completeness_score": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Completeness score from 0 to 1 indicating information completeness for this dimension"
+        },
+        "source_type": {
+          "type": "string",
+          "enum": ["ERP", "MANUAL", "API", "AI"],
+          "description": "Primary source type for information: ERP (existing ERP data), MANUAL (human input), API (external API), AI (AI inference)"
+        },
+        "collection_points": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/CollectionPoint"
+          },
+          "description": "List of collection points that provide data for this dimension"
+        },
+        "gaps": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "List of identified gaps or missing information in this dimension"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO 8601 timestamp of creation"
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO 8601 timestamp of last update"
+        }
+      },
+      "required": ["id", "decision_id", "name", "source_type"]
+    },
+    "CollectionPoint": {
+      "type": "object",
+      "description": "Collection Point - A specific implementation for collecting information (equivalent to Task in traditional SDLC)",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the collection point"
+        },
+        "dimension_id": {
+          "type": "string",
+          "description": "Reference to the parent InfoDimension id"
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of the collection point"
+        },
+        "collection_type": {
+          "type": "string",
+          "enum": ["form", "api", "iot", "compute"],
+          "description": "Type of collection: form (UI form), api (API integration), iot (IoT sensor), compute (computed/derived)"
+        },
+        "ui_spec": {
+          "type": "object",
+          "description": "UI specification for form-based collection points",
+          "properties": {
+            "form_name": {
+              "type": "string"
+            },
+            "fields": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "layout": {
+              "type": "string"
+            }
+          }
+        },
+        "api_spec": {
+          "type": "object",
+          "description": "API specification for API-based collection points",
+          "properties": {
+            "endpoint": {
+              "type": "string"
+            },
+            "method": {
+              "type": "string",
+              "enum": ["GET", "POST", "PUT", "DELETE"]
+            },
+            "auth_type": {
+              "type": "string"
+            }
+          }
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Field"
+          },
+          "description": "List of fields collected at this point"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO 8601 timestamp of creation"
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO 8601 timestamp of last update"
+        }
+      },
+      "required": ["id", "dimension_id", "name", "collection_type"]
+    },
+    "Field": {
+      "type": "object",
+      "description": "Field - The smallest information unit (equivalent to Sub-task in traditional SDLC)",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the field"
+        },
+        "collection_point_id": {
+          "type": "string",
+          "description": "Reference to the parent CollectionPoint id"
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of the field"
+        },
+        "data_type": {
+          "type": "string",
+          "enum": ["string", "number", "boolean", "date", "datetime", "enum", "object", "array"],
+          "description": "Data type of the field"
+        },
+        "validation_rules": {
+          "type": "object",
+          "description": "Validation rules for the field",
+          "properties": {
+            "required": {
+              "type": "boolean"
+            },
+            "min_length": {
+              "type": "number"
+            },
+            "max_length": {
+              "type": "number"
+            },
+            "min_value": {
+              "type": "number"
+            },
+            "max_value": {
+              "type": "number"
+            },
+            "pattern": {
+              "type": "string"
+            },
+            "enum_values": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "erp_mapping": {
+          "type": "string",
+          "description": "Mapping to ERP field/entity (e.g., 'ERP.SUPPLIER.REGISTERED_CAPITAL')"
+        },
+        "source_id": {
+          "type": "string",
+          "description": "Reference to the Source that provides this field's data"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO 8601 timestamp of creation"
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO 8601 timestamp of last update"
+        }
+      },
+      "required": ["id", "collection_point_id", "name", "data_type"]
+    },
+    "Source": {
+      "type": "object",
+      "description": "Source - The origin of information for fields and dimensions",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the source"
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of the source"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["ERP_FIELD", "EXTERNAL_API", "MANUAL_INPUT", "AI_INFERENCE"],
+          "description": "Type of source: ERP_FIELD (existing ERP field), EXTERNAL_API (external API), MANUAL_INPUT (human input), AI_INFERENCE (AI computed)"
+        },
+        "config": {
+          "type": "object",
+          "description": "Configuration for accessing this source",
+          "properties": {
+            "endpoint": {
+              "type": "string"
+            },
+            "auth_method": {
+              "type": "string"
+            },
+            "headers": {
+              "type": "object"
+            },
+            "mapping": {
+              "type": "object"
+            }
+          }
+        },
+        "sla": {
+          "type": "object",
+          "description": "SLA (Service Level Agreement) for this source",
+          "properties": {
+            "response_time_ms": {
+              "type": "number"
+            },
+            "availability": {
+              "type": "number"
+            },
+            "refresh_interval": {
+              "type": "string"
+            }
+          }
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO 8601 timestamp of creation"
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO 8601 timestamp of last update"
+        }
+      },
+      "required": ["id", "name", "type"]
+    },
+    "Relation": {
+      "type": "object",
+      "description": "Relation - A relationship between two entities in the requirement ontology",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the relation"
+        },
+        "from_id": {
+          "type": "string",
+          "description": "Source entity ID"
+        },
+        "from_type": {
+          "type": "string",
+          "enum": ["DecisionDomain", "Decision", "InfoDimension", "CollectionPoint", "Field", "Source"],
+          "description": "Type of the source entity"
+        },
+        "to_id": {
+          "type": "string",
+          "description": "Target entity ID"
+        },
+        "to_type": {
+          "type": "string",
+          "enum": ["DecisionDomain", "Decision", "InfoDimension", "CollectionPoint", "Field", "Source"],
+          "description": "Type of the target entity"
+        },
+        "relation_type": {
+          "type": "string",
+          "enum": ["depends_on", "conflicts_with", "refines", "reuses", "derives_from"],
+          "description": "Type of relationship: depends_on (dimension dependency), conflicts_with (mutually exclusive), refines (requirement refinement), reuses (cross-project reuse), derives_from (traceability source)"
+        },
+        "metadata": {
+          "type": "object",
+          "description": "Additional metadata for the relation"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO 8601 timestamp of creation"
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO 8601 timestamp of last update"
+        }
+      },
+      "required": ["id", "from_id", "from_type", "to_id", "to_type", "relation_type"]
+    },
+    "ClosureCheck": {
+      "type": "object",
+      "description": "Closure Check - Result of completeness checking for a decision",
+      "properties": {
+        "decision_id": {
+          "type": "string",
+          "description": "Reference to the decision being checked"
+        },
+        "completeness_score": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Overall completeness score (target >= 0.85)"
+        },
+        "flags": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": ["DECISION_WITHOUT_INFO", "INFO_WITHOUT_SOURCE", "ACTION_WITHOUT_DECISION", "FEEDBACK_LOOP_BREAK", "ORPHAN_INFO"]
+              },
+              "message": {
+                "type": "string"
+              },
+              "affected_entities": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "description": "List of flags indicating completeness issues"
+        },
+        "passed": {
+          "type": "boolean",
+          "description": "Whether the closure check passed (completeness_score >= 0.85)"
+        },
+        "checked_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO 8601 timestamp when check was performed"
+        }
+      },
+      "required": ["decision_id", "completeness_score", "flags", "passed"]
+    }
+  },
+  "properties": {
+    "version": {
+      "type": "string",
+      "const": "1.0.0"
+    },
+    "DecisionDomain": {
+      "$ref": "#/definitions/DecisionDomain"
+    },
+    "Decision": {
+      "$ref": "#/definitions/Decision"
+    },
+    "InfoDimension": {
+      "$ref": "#/definitions/InfoDimension"
+    },
+    "CollectionPoint": {
+      "$ref": "#/definitions/CollectionPoint"
+    },
+    "Field": {
+      "$ref": "#/definitions/Field"
+    },
+    "Source": {
+      "$ref": "#/definitions/Source"
+    },
+    "Relation": {
+      "$ref": "#/definitions/Relation"
+    },
+    "ClosureCheck": {
+      "$ref": "#/definitions/ClosureCheck"
+    }
+  }
+}

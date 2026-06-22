@@ -1,0 +1,11 @@
+{
+  "id": "fdbbafee-a360-4795-ac3c-a2137abec40b",
+  "name": "供应商准入管理",
+  "business_context": "企业需要对新供应商进行准入评估",
+  "owner": "",
+  "status": "draft",
+  "version": "1.0.0",
+  "decisions": [],
+  "created_at": "2026-06-15T20:48:49.434702",
+  "updated_at": "2026-06-15T20:48:49.434702"
+}

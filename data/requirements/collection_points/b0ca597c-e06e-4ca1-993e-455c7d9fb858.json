@@ -1,0 +1,17 @@
+{
+  "id": "b0ca597c-e06e-4ca1-993e-455c7d9fb858",
+  "dimension_id": "c9aa7948-0a81-4ed4-885b-14785ac49e29",
+  "name": "Why - 风险评估采集",
+  "collection_type": "form",
+  "ui_spec": {
+    "widget": "form",
+    "label": "Why - 风险评估",
+    "form_name": null,
+    "fields": [],
+    "layout": null
+  },
+  "api_spec": null,
+  "fields": [],
+  "created_at": "2026-06-15T20:48:49.434702",
+  "updated_at": null
+}

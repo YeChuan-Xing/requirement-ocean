@@ -1,0 +1,116 @@
+"""Document Generator - 结构化文档生成"""
+
+from __future__ import annotations
+from datetime import datetime
+
+
+def generate_document(intent: dict, dimensions: dict, closure: dict) -> str:
+    """从需求数据生成结构化 Markdown 文档"""
+
+    domain_name = intent.get("domain_name", "未命名决策域")
+    business_context = intent.get("business_context", "")
+    decision_purpose = intent.get("decision_purpose", "")
+    key_terms = intent.get("key_terms", [])
+
+    dim_list = dimensions.get("dimensions", [])
+    flags = closure.get("flags", [])
+    overall_score = closure.get("completeness_score", 0)
+    check_time = closure.get("checked_at", datetime.now().isoformat())
+
+    lines: list[str] = []
+
+    # 1. 概述
+    lines.append(f"# {domain_name} - 需求规格说明\n")
+    lines.append("## 1. 概述\n")
+    lines.append("### 1.1 业务背景\n")
+    lines.append(f"{business_context}\n")
+    lines.append("### 1.2 决策目标\n")
+    lines.append(f"{decision_purpose}\n")
+
+    if key_terms:
+        lines.append("### 1.3 术语定义\n")
+        lines.append("| 术语 | 定义 |")
+        lines.append("|------|------|")
+        for term in key_terms:
+            lines.append(f"| {term} | （待补充） |")
+        lines.append("")
+
+    # 2. 信息维度
+    lines.append("## 2. 信息维度\n")
+    for i, dim in enumerate(dim_list, 1):
+        dim_name = dim.get("name", f"维度{i}")
+        dim_desc = dim.get("description", "")
+        source_type = dim.get("source_type", "N/A")
+        completeness = dim.get("completeness_score", 0)
+
+        lines.append(f"### 2.{i} {dim_name}\n")
+        lines.append(f"- **描述**：{dim_desc}")
+        lines.append(f"- **来源类型**：{source_type}")
+        lines.append(f"- **完整性评分**：{completeness}\n")
+
+        fields = dim.get("fields", [])
+        if fields:
+            lines.append("| 字段 | 类型 | 必填 | 数据来源 |")
+            lines.append("|------|------|------|---------|")
+            for f in fields:
+                required = "是" if f.get("required") else "否"
+                lines.append(f"| {f.get('name', '')} | {f.get('data_type', '')} | {required} | {f.get('source', '')} |")
+            lines.append("")
+
+        questions = dim.get("questions", [])
+        if questions:
+            lines.append("**引导问题**：")
+            for q in questions:
+                lines.append(f"- {q}")
+            lines.append("")
+
+    # 3. 采集方案
+    lines.append("## 3. 采集方案\n")
+    for i, dim in enumerate(dim_list, 1):
+        dim_name = dim.get("name", f"维度{i}")
+        collection_type = "表单录入"
+        if dim.get("source_type") == "ERP":
+            collection_type = "ERP 自动采集"
+        elif dim.get("source_type") == "EXTERNAL_API":
+            collection_type = "API 对接"
+        elif dim.get("source_type") == "AI":
+            collection_type = "AI 推断"
+
+        lines.append(f"### 3.{i} {dim_name}采集\n")
+        lines.append(f"- **采集方式**：{collection_type}")
+        lines.append(f"- **关联维度**：{dim_name}")
+        lines.append("")
+
+    # 4. 闭环验证
+    lines.append("## 4. 闭环验证\n")
+    lines.append(f"- **整体评分**：{overall_score}")
+    lines.append(f"- **验证时间**：{check_time}")
+    passed = overall_score >= 0.85
+    lines.append(f"- **验证结果**：{'✅ 通过' if passed else '❌ 未通过（阈值 0.85）'}\n")
+
+    if flags:
+        lines.append("### 缺口清单\n")
+        lines.append("| 类型 | 目标 | 严重程度 | 建议追问 |")
+        lines.append("|------|------|---------|---------|")
+        for flag in flags:
+            lines.append(
+                f"| {flag.get('code', '')} | {flag.get('target_id', '')} | "
+                f"{flag.get('severity', '')} | {flag.get('suggested_question', '')} |"
+            )
+        lines.append("")
+
+    # 5. 附录
+    lines.append("## 5. 附录\n")
+    lines.append("### 5.1 数据源汇总\n")
+    lines.append("| 数据源 | 类型 | 说明 |")
+    lines.append("|--------|------|------|")
+    seen_sources: set[str] = set()
+    for dim in dim_list:
+        for f in dim.get("fields", []):
+            src = f.get("source", "")
+            if src and src not in seen_sources:
+                seen_sources.add(src)
+                lines.append(f"| {src} | {dim.get('source_type', '')} | {f.get('name', '')} |")
+    lines.append("")
+
+    return "\n".join(lines)

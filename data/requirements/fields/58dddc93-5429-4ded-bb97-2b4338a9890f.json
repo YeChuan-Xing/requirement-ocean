@@ -1,0 +1,19 @@
+{
+  "id": "58dddc93-5429-4ded-bb97-2b4338a9890f",
+  "collection_point_id": "ffef2b7b-ea7b-4768-b52b-970205c25cf3",
+  "name": "供应商名称",
+  "data_type": "string",
+  "validation_rules": {
+    "required": true,
+    "min_length": null,
+    "max_length": null,
+    "min_value": null,
+    "max_value": null,
+    "pattern": null,
+    "enum_values": null
+  },
+  "erp_mapping": null,
+  "source_id": "e4d72831-57fb-40cd-b39e-4afa19f2eba5",
+  "created_at": "2026-06-15T20:48:49.434702",
+  "updated_at": null
+}

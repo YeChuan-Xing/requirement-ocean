@@ -1,0 +1,17 @@
+{
+  "id": "3b61ca22-3f8b-434f-9808-f065b9ce8168",
+  "dimension_id": "7fb12ba9-26e5-4b2f-ba42-1376b627b1c8",
+  "name": "Who - 供应商主体采集",
+  "collection_type": "form",
+  "ui_spec": {
+    "widget": "form",
+    "label": "Who - 供应商主体",
+    "form_name": null,
+    "fields": [],
+    "layout": null
+  },
+  "api_spec": null,
+  "fields": [],
+  "created_at": "2026-06-15T20:49:57.548971",
+  "updated_at": null
+}

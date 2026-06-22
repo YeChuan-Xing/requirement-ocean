@@ -1,0 +1,22 @@
+{
+  "decision_id": "69d5e6e6-f50c-43d0-b854-1666e31a2033",
+  "completeness_score": 0.0,
+  "flags": [
+    {
+      "code": "FEEDBACK_LOOP_BREAK",
+      "message": "Decision 'Who - 供应商主体决策' (69d5e6e6-f50c-43d0-b854-1666e31a2033) has no outgoing relations. Consider adding a feedback loop or conflict relation to track decision outcomes.",
+      "affected_entities": [
+        "69d5e6e6-f50c-43d0-b854-1666e31a2033"
+      ]
+    },
+    {
+      "code": "ORPHAN_INFO",
+      "message": "InfoDimension 'Who - 供应商主体' (9bc19c1a-6b72-408e-8032-3a5591c0ef77) is not referenced by any decision via a 'depends_on' relation.",
+      "affected_entities": [
+        "9bc19c1a-6b72-408e-8032-3a5591c0ef77"
+      ]
+    }
+  ],
+  "passed": false,
+  "checked_at": "2026-06-15T12:52:28.176905Z"
+}

@@ -1,0 +1,22 @@
+{
+  "decision_id": "7a129cca-6ba8-4c00-b7db-b963586c6263",
+  "completeness_score": 0.0,
+  "flags": [
+    {
+      "code": "FEEDBACK_LOOP_BREAK",
+      "message": "Decision 'Why - 风险评估决策' (7a129cca-6ba8-4c00-b7db-b963586c6263) has no outgoing relations. Consider adding a feedback loop or conflict relation to track decision outcomes.",
+      "affected_entities": [
+        "7a129cca-6ba8-4c00-b7db-b963586c6263"
+      ]
+    },
+    {
+      "code": "ORPHAN_INFO",
+      "message": "InfoDimension 'Why - 风险评估' (ee983364-6d01-4101-ab81-40ee691fdc57) is not referenced by any decision via a 'depends_on' relation.",
+      "affected_entities": [
+        "ee983364-6d01-4101-ab81-40ee691fdc57"
+      ]
+    }
+  ],
+  "passed": false,
+  "checked_at": "2026-06-15T12:52:28.202418Z"
+}
