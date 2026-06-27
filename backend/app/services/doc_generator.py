@@ -4,6 +4,76 @@ from __future__ import annotations
 from datetime import datetime
 
 
+def _render_decision_section(
+    dim_name: str,
+    trigger_condition: str = "",
+    decision_category: str = "approval",
+    confidence_threshold: float = 0.8,
+    fallback_action: str = "",
+    stakeholders: list[str] | None = None,
+    dependency_graph: dict | None = None,
+) -> list[str]:
+    """渲染单个决策的详细信息（含依赖图和触发条件）。"""
+    lines: list[str] = []
+    lines.append(f"#### 决策配置")
+    lines.append(f"- **决策类别**：{decision_category}")
+    if trigger_condition:
+        lines.append(f"- **触发条件**：{trigger_condition}")
+    else:
+        lines.append(f"- **触发条件**：（待定义）")
+    lines.append(f"- **置信度阈值**：{confidence_threshold}")
+    if fallback_action:
+        lines.append(f"- **降级处理**：{fallback_action}")
+    if stakeholders:
+        lines.append(f"- **相关方**：{'、'.join(stakeholders)}")
+
+    if dependency_graph and isinstance(dependency_graph, dict):
+        lines.append(f"- **依赖图 (depends_on)**：")
+        if dependency_graph:
+            for dep_id, status in dependency_graph.items():
+                lines.append(f"  - `{dep_id}` → 需满足状态: `{status}`")
+        else:
+            lines.append(f"  （无前置依赖）")
+
+    lines.append("")
+    return lines
+
+
+def _render_decision_dependency_table(dep_reports: dict | None) -> list[str]:
+    """渲染决策依赖关系汇总表。"""
+    if not dep_reports:
+        return []
+    lines: list[str] = []
+    lines.append("### 决策依赖关系\n")
+    lines.append("| 决策ID | 前置依赖 | 下游依赖 | 存在环 |")
+    lines.append("|--------|---------|---------|------|")
+    for dec_id, report in dep_reports.items():
+        prereqs = "; ".join(
+            f"{p['id']}({p['condition']})" if p['condition'] else p['id']
+            for p in report.get("prerequisites", [])
+        ) or "-"
+        deps = "; ".join(
+            f"{d['id']}({d['condition']})" if d['condition'] else d['id']
+            for d in report.get("dependents", [])
+        ) or "-"
+        has_cycle = "⚠️ 是" if report.get("has_cycle") else "否"
+        lines.append(f"| {dec_id[:8]}… | {prereqs} | {deps} | {has_cycle} |")
+    lines.append("")
+
+    cycles_list = []
+    for _dec_id, report in dep_reports.items():
+        for c in report.get("cycles", []):
+            if c not in cycles_list:
+                cycles_list.append(c)
+    if cycles_list:
+        lines.append("**检测到的循环依赖**：")
+        for c in cycles_list:
+            lines.append(f"- `{c}`")
+        lines.append("")
+
+    return lines
+
+
 def generate_document(intent: dict, dimensions: dict, closure: dict) -> str:
     """从需求数据生成结构化 Markdown 文档"""
 
@@ -16,6 +86,7 @@ def generate_document(intent: dict, dimensions: dict, closure: dict) -> str:
     flags = closure.get("flags", [])
     overall_score = closure.get("completeness_score", 0)
     check_time = closure.get("checked_at", datetime.now().isoformat())
+    dependency_reports = closure.get("dependency_reports", {})
 
     lines: list[str] = []
 
@@ -47,6 +118,21 @@ def generate_document(intent: dict, dimensions: dict, closure: dict) -> str:
         lines.append(f"- **描述**：{dim_desc}")
         lines.append(f"- **来源类型**：{source_type}")
         lines.append(f"- **完整性评分**：{completeness}\n")
+
+        # 决策配置（含依赖图和触发条件）
+        decision_cfg = dim.get("decision_config", {})
+        if decision_cfg:
+            lines.extend(
+                _render_decision_section(
+                    dim_name=dim_name,
+                    trigger_condition=decision_cfg.get("trigger_condition", ""),
+                    decision_category=decision_cfg.get("decision_category", "approval"),
+                    confidence_threshold=decision_cfg.get("confidence_threshold", 0.8),
+                    fallback_action=decision_cfg.get("fallback_action", ""),
+                    stakeholders=decision_cfg.get("stakeholders", []),
+                    dependency_graph=decision_cfg.get("dependency_graph", {}),
+                )
+            )
 
         fields = dim.get("fields", [])
         if fields:
@@ -99,9 +185,17 @@ def generate_document(intent: dict, dimensions: dict, closure: dict) -> str:
             )
         lines.append("")
 
-    # 5. 附录
-    lines.append("## 5. 附录\n")
-    lines.append("### 5.1 数据源汇总\n")
+    # 5. 决策依赖图
+    dep_table = _render_decision_dependency_table(dependency_reports)
+    if dep_table:
+        lines.append("## 5. 决策依赖关系\n")
+        lines.extend(dep_table)
+
+    section_idx = 6 if dep_table else 5
+
+    # 附录
+    lines.append(f"## {section_idx}. 附录\n")
+    lines.append(f"### {section_idx}.1 数据源汇总\n")
     lines.append("| 数据源 | 类型 | 说明 |")
     lines.append("|--------|------|------|")
     seen_sources: set[str] = set()

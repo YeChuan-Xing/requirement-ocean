@@ -13,6 +13,7 @@ logger = logging.getLogger(__name__)
 from .decomp_engine import DecompEngine, MockLLMClient
 from .closure_detector import run_closure_check
 from .requirement_store import (
+    list_decisions as _list_decisions,
     save_decision_domain,
     save_decision,
     save_info_dimension,
@@ -23,6 +24,7 @@ from .requirement_store import (
     get_closure_check as load_closure_check,
 )
 from .doc_generator import generate_document
+from app.models.decision_graph import DecisionGraph
 
 
 class DialogStage(str, Enum):
@@ -300,8 +302,55 @@ class DialogEngine:
             "notes": "; ".join(notes) if notes else "暂无显著变化",
         }
 
+    def _build_decision_dependency_report(
+        self,
+        decision_id: str,
+        all_decisions_mapping: dict[str, Decision],
+    ) -> dict:
+        """为指定决策构建依赖图报告。"""
+        decisions_in_domain = list(all_decisions_mapping.values())
+        graph = DecisionGraph()
+
+        # 把所有决策加入图
+        for d in decisions_in_domain:
+            graph.add_node(d.id)
+
+        # 添加依赖边（从每个决策的 dependency_graph 字段读取）
+        for d in decisions_in_domain:
+            for from_id, condition in d.dependency_graph.items():
+                graph.add_dependency(from_id, d.id, condition)
+
+        # 检查环
+        cycles = graph.detect_cycle()
+
+        # 获取当前决策的依赖信息
+        prerequisites = graph.get_prerequisites(decision_id)
+        dependents = graph.get_dependents(decision_id)
+
+        return {
+            "decision_id": decision_id,
+            "has_cycle": len(cycles) > 0,
+            "cycles": [" → ".join(c) for c in cycles],
+            "prerequisites": [
+                {"id": pid, "condition": cond} for pid, cond in prerequisites
+            ],
+            "dependents": [
+                {"id": did, "condition": cond} for did, cond in dependents
+            ],
+            "topological_order": graph.topological_sort(),
+            "graph_dict": graph.to_dict(),
+        }
+
     async def _handle_closure_stage(self, state: DialogState, user_message: str) -> dict:
         overall_score = state.closure_result.get("completeness_score", 0)
+
+        # 构建决策依赖图报告
+        all_decisions = _list_decisions(domain_id=state.domain_id) if state.domain_id else []
+        all_dec_mapping = {d.id: d for d in all_decisions}
+        dep_report = {}
+        for d in all_decisions:
+            dep_report[d.id] = self._build_decision_dependency_report(d.id, all_dec_mapping)
+        state.closure_result["dependency_reports"] = dep_report
 
         # 简单逻辑：用户确认后直接进入文档生成
         if "确认" in user_message or "生成" in user_message or overall_score >= 0.85:
@@ -312,6 +361,7 @@ class DialogEngine:
             "message": "闭环评分未达标，请补充以下信息：",
             "closure": state.closure_result,
             "flags": state.closure_result.get("flags", []),
+            "dependency_reports": dep_report,
         }
 
     async def _handle_output_stage(self, state: DialogState, user_message: str) -> dict:

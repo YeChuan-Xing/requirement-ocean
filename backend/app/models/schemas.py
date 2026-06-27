@@ -20,6 +20,15 @@ class DecisionType(str, Enum):
     MANUAL = "manual"
 
 
+class DecisionCategory(str, Enum):
+    """V1: 决策的领域类别（决策做什么）"""
+    APPROVAL = "approval"
+    SELECTION = "selection"
+    ASSIGNMENT = "assignment"
+    STATUS_ASSESSMENT = "status_assessment"
+    EXCEPTION_HANDLING = "exception_handling"
+
+
 class DomainStatus(str, Enum):
     DRAFT = "draft"
     IN_REVIEW = "in_review"
@@ -86,6 +95,8 @@ class ClosureFlagCode(str, Enum):
     ACTION_WITHOUT_DECISION = "ACTION_WITHOUT_DECISION"
     FEEDBACK_LOOP_BREAK = "FEEDBACK_LOOP_BREAK"
     ORPHAN_INFO = "ORPHAN_INFO"
+    DEPENDENCY_INCOMPLETE = "DEPENDENCY_INCOMPLETE"
+    TRIGGER_CONDITION_MISSING = "TRIGGER_CONDITION_MISSING"
 
 
 # ---------------------------------------------------------------------------
@@ -209,9 +220,21 @@ class Decision(BaseModel):
     id: str
     domain_id: str
     name: str
+    # MVP: execution automation level (auto / semi / manual)
     decision_type: DecisionType
+    # MVP: natural-language trigger condition
     trigger_condition: str
     output_type: str | None = None
+    # V1: domain category of the decision
+    decision_category: DecisionCategory = DecisionCategory.APPROVAL
+    # V1: dependency graph {from_decision_id: prerequisite_status}
+    dependency_graph: dict[str, str] = PydanticField(default_factory=dict)
+    # V1: confidence threshold (0.0-1.0) for auto-approval
+    confidence_threshold: Annotated[float, PydanticField(ge=0, le=1)] = 0.8
+    # V1: fallback action when confidence < threshold
+    fallback_action: str = ""
+    # V1: stakeholders involved in the decision
+    stakeholders: list[str] = PydanticField(default_factory=list)
     info_dimensions: list[InfoDimension] = PydanticField(default_factory=list)
     created_at: datetime | None = None
     updated_at: datetime | None = None

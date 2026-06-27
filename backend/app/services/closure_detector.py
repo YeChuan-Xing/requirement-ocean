@@ -19,6 +19,7 @@ from app.models.schemas import (
     Relation,
     Source,
 )
+from app.models.decision_graph import DecisionGraph
 
 # ---------------------------------------------------------------------------
 # Completeness threshold
@@ -51,6 +52,16 @@ _QUESTION_TEMPLATES: dict[ClosureFlagCode, str] = {
     ClosureFlagCode.ORPHAN_INFO: (
         "The information dimension '{dimension}' is not referenced by any decision. "
         "Should it be removed, or does it need to be connected to a decision?"
+    ),
+    ClosureFlagCode.DEPENDENCY_INCOMPLETE: (
+        "Decision '{decision}' has incomplete dependency prerequisites. "
+        "The following prerequisite decisions are missing or not yet completed: {missing}. "
+        "Please define or complete them first."
+    ),
+    ClosureFlagCode.TRIGGER_CONDITION_MISSING: (
+        "Decision '{decision}' has no clear trigger condition. "
+        "Please specify when this decision should be triggered "
+        "(e.g., 'when supplier score >= 80')."
     ),
 }
 
@@ -165,6 +176,53 @@ def _check_orphan_info(
     return None
 
 
+def _check_dependency_incomplete(
+    decision: Decision,
+    all_decisions: dict[str, Decision],
+) -> FlagResult | None:
+    """DEPENDENCY_INCOMPLETE (Rule 6):
+    检查当前决策的所有前置依赖是否已定义（在图中有对应决策节点）。
+    """
+    dep_ids = list(decision.dependency_graph.keys())
+    if not dep_ids:
+        return None
+
+    missing: list[str] = []
+    for dep_id in dep_ids:
+        if dep_id not in all_decisions:
+            missing.append(dep_id)
+
+    if missing:
+        return FlagResult(
+            code=ClosureFlagCode.DEPENDENCY_INCOMPLETE,
+            message=(
+                f"Decision '{decision.name}' ({decision.id}) has missing dependency "
+                f"prerequisites: {missing}. These decisions are not defined in the system."
+            ),
+            affected_entities=[decision.id] + missing,
+        )
+    return None
+
+
+def _check_trigger_condition_missing(
+    decision: Decision,
+) -> FlagResult | None:
+    """TRIGGER_CONDITION_MISSING (Rule 7):
+    每个决策应有明确的触发条件描述。
+    空字符串或仅空白视为缺失。
+    """
+    if not decision.trigger_condition or not decision.trigger_condition.strip():
+        return FlagResult(
+            code=ClosureFlagCode.TRIGGER_CONDITION_MISSING,
+            message=(
+                f"Decision '{decision.name}' ({decision.id}) has no trigger condition. "
+                "Define when this decision should be triggered (e.g., 'on supplier registration')."
+            ),
+            affected_entities=[decision.id],
+        )
+    return None
+
+
 # ---------------------------------------------------------------------------
 # Completeness scoring
 # ---------------------------------------------------------------------------
@@ -275,6 +333,20 @@ def detect_closure(
             flags.append(ClosureFlag(
                 code=flag.code, message=flag.message, affected_entities=flag.affected_entities
             ))
+
+    # 6. DEPENDENCY_INCOMPLETE — 决策依赖完整性
+    dep_flag = _check_dependency_incomplete(decision, all_decisions)
+    if dep_flag:
+        flags.append(ClosureFlag(
+            code=dep_flag.code, message=dep_flag.message, affected_entities=dep_flag.affected_entities
+        ))
+
+    # 7. TRIGGER_CONDITION_MISSING — 触发条件明确性
+    trig_flag = _check_trigger_condition_missing(decision)
+    if trig_flag:
+        flags.append(ClosureFlag(
+            code=trig_flag.code, message=trig_flag.message, affected_entities=trig_flag.affected_entities
+        ))
 
     completeness_score = score_decision(decision)
     passed = completeness_score >= COMPLETENESS_THRESHOLD
