@@ -49,8 +49,8 @@ test_*.py
 htmlcov/
 *.cover
 
-# 数据文件（JSON 文件是运行时数据，可选是否提交）
-# data/
+# 数据文件（JSON 文件是运行时数据，不提交）
+data/
 
 # 前端
 frontend/node_modules/
