@@ -1,7 +1,8 @@
 """Requirement Router - 需求 CRUD 接口"""
 
 from __future__ import annotations
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Query
+from fastapi.responses import PlainTextResponse, JSONResponse
 
 from ..models.schemas import (
     DecisionDomain,
@@ -34,6 +35,7 @@ from ..services.requirement_store import (
     save_relation,
     list_relations,
 )
+from ..services.doc_generator import generate_document, ExportFormat
 
 router = APIRouter(prefix="/api/requirements", tags=["requirements"])
 
@@ -136,3 +138,48 @@ async def create_relation(relation: Relation):
 @router.get("/relations", response_model=list[Relation])
 async def get_relations():
     return list_relations()
+
+
+# --- Export ---
+@router.get("/{requirement_id}/export")
+async def export_requirement(
+    requirement_id: str,
+    format: ExportFormat = Query(ExportFormat.MARKDOWN, description="导出格式")
+):
+    """导出需求文档为指定格式"""
+    # 获取需求数据
+    domain = get_decision_domain(requirement_id)
+    if not domain:
+        raise HTTPException(404, "Requirement not found")
+    
+    # 构造 generate_document 所需的参数
+    # 注意：这里需要根据实际数据结构进行调整
+    intent = {
+        "domain_name": getattr(domain, 'name', str(domain)),
+        "business_context": getattr(domain, 'business_context', ''),
+        "decision_purpose": getattr(domain, 'decision_purpose', ''),
+        "key_terms": getattr(domain, 'key_terms', [])
+    }
+    
+    # 获取关联的 dimensions
+    dimensions_list = list_info_dimensions(requirement_id)
+    dimensions = {
+        "dimensions": [dim.dict() if hasattr(dim, 'dict') else vars(dim) for dim in dimensions_list]
+    }
+    
+    # 获取闭环检测结果（这里需要从 closure 服务获取）
+    closure = {
+        "flags": [],
+        "completeness_score": 0,
+        "checked_at": ""
+    }
+    
+    # 生成文档
+    content = generate_document(intent, dimensions, closure, format=format)
+    
+    # 根据格式返回响应
+    if format == ExportFormat.JSON:
+        import json
+        return JSONResponse(content=json.loads(content), media_type="application/json")
+    else:
+        return PlainTextResponse(content=content, media_type="text/plain")
