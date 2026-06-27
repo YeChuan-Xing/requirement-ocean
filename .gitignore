@@ -1,33 +1,71 @@
-# ---------- Secrets / env ----------
-.env
-.env.*
-!.env.example
-
-# ---------- Python ----------
+# Python
 __pycache__/
 *.py[cod]
 *$py.class
-*.egg-info/
-.venv/
-venv/
+*.so
+.Python
 env/
-.pytest_cache/
-.mypy_cache/
-
-# ---------- Node / Frontend ----------
-node_modules/
+venv/
+ENV/
+*.egg-info/
 dist/
 build/
-.next/
-.vite/
+eggs/
+parts/
+var/
+sdist/
+develop-eggs/
+.installed.cfg
+lib64/
+__pypackages__/
+*.manifest
+*.spec
+pip-log.txt
+pip-delete-this-directory.txt
 
-# ---------- Data (runtime artifacts; keep schema & seed only via separate dirs) ----------
-# 注：data/requirements 下为运行时生成的本体数据，按需取消注释忽略
-# data/requirements/
+# 环境变量和密钥
+.env
+.env.local
+.env.*.local
 
-# ---------- OS / IDE ----------
-.DS_Store
-Thumbs.db
-.idea/
+# IDEs
 .vscode/
+.idea/
 *.swp
+*.swo
+*~
+.DS_Store
+
+# 日志文件
+*.log
+uvi_log.txt
+uvi_log_err.txt
+
+# 测试文件
+test_*.py
+*_test.py
+.pytest_cache/
+.coverage
+htmlcov/
+*.cover
+
+# 数据文件（JSON 文件是运行时数据，可选是否提交）
+# data/
+
+# 前端
+frontend/node_modules/
+frontend/dist/
+frontend/build/
+frontend/.vscode/
+
+# Claude Code
+.claude/
+
+# 临时文件
+*.tmp
+*.temp
+body.json
+debug_*.py
+
+# OS
+Thumbs.db

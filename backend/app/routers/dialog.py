@@ -42,3 +42,10 @@ async def get_state(session_id: str):
     if not state:
         return {"error": "Session not found"}
     return state.to_dict()
+
+
+@router.get("/sessions")
+async def list_sessions():
+    """List all sessions from PostgreSQL (for session list UI)."""
+    from ..services.requirement_store import list_sessions_db
+    return list_sessions_db(limit=50)

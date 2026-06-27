@@ -20,8 +20,7 @@ from app.models.schemas import (
     Source,
 )
 
-if TYPE_CHECKING:
-    from app.models.schemas import ClosureCheck
+from app.models.schemas import ClosureCheck
 
 _ROOT = Path(__file__).parent.parent.parent.parent / "data" / "requirements"
 
@@ -375,3 +374,90 @@ def get_closure_check(decision_id: str) -> ClosureCheck | None:
 
 def list_all_relations() -> list[Relation]:
     return list_relations()
+
+
+# ---------------------------------------------------------------------------
+# PostgreSQL Session persistence (added in Phase 1)
+# ---------------------------------------------------------------------------
+
+def save_session(state_dict: dict) -> None:
+    """Persist session state to PostgreSQL (survives server restart)."""
+    from app.database import db_session
+    from app.database.models import SessionModel
+
+    with db_session() as db:
+        orm = db.get(SessionModel, state_dict["session_id"])
+        if orm:
+            orm.stage = state_dict.get("stage", "intent_understanding")
+            orm.history = state_dict.get("history", [])
+            orm.intent_data = state_dict.get("intent_data", {})
+            orm.dimensions_data = state_dict.get("dimensions_data", {})
+            orm.closure_result = state_dict.get("closure_result", {})
+            orm.domain_id = state_dict.get("domain_id", "")
+        else:
+            orm = SessionModel(
+                session_id=state_dict["session_id"],
+                stage=state_dict.get("stage", "intent_understanding"),
+                history=state_dict.get("history", []),
+                intent_data=state_dict.get("intent_data", {}),
+                dimensions_data=state_dict.get("dimensions_data", {}),
+                closure_result=state_dict.get("closure_result", {}),
+                domain_id=state_dict.get("domain_id", ""),
+            )
+            db.add(orm)
+
+
+def load_session(session_id: str) -> dict | None:
+    """Load session state from PostgreSQL."""
+    from app.database import db_session
+    from app.database.models import SessionModel
+
+    with db_session() as db:
+        orm = db.get(SessionModel, session_id)
+        if not orm:
+            return None
+        return {
+            "session_id": orm.session_id,
+            "stage": orm.stage,
+            "history": orm.history or [],
+            "intent_data": orm.intent_data or {},
+            "dimensions_data": orm.dimensions_data or {},
+            "closure_result": orm.closure_result or {},
+            "domain_id": orm.domain_id or "",
+            "created_at": orm.created_at.isoformat() if orm.created_at else "",
+            "updated_at": orm.updated_at.isoformat() if orm.updated_at else "",
+        }
+
+
+def list_sessions_db(limit: int = 20) -> list[dict]:
+    """List recent sessions from PostgreSQL (for session list UI)."""
+    from app.database import db_session
+    from app.database.models import SessionModel
+
+    with db_session() as db:
+        orms = (
+            db.query(SessionModel)
+            .order_by(SessionModel.updated_at.desc())
+            .limit(limit)
+            .all()
+        )
+        return [o.to_dict() for o in orms]
+
+
+def delete_session(session_id: str) -> None:
+    from app.database import db_session
+    from app.database.models import SessionModel
+
+    with db_session() as db:
+        orm = db.get(SessionModel, session_id)
+        if orm:
+            db.delete(orm)
+
+
+def count_sessions() -> int:
+    from sqlalchemy import func
+    from app.database import db_session
+    from app.database.models import SessionModel
+
+    with db_session() as db:
+        return db.query(func.count(SessionModel.session_id)).scalar() or 0

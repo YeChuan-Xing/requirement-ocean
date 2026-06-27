@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 import json
+import logging
 import uuid
 from datetime import datetime
 from enum import Enum
 from typing import Any
+
+logger = logging.getLogger(__name__)
 
 from .decomp_engine import DecompEngine, MockLLMClient
 from .closure_detector import run_closure_check
@@ -16,6 +19,7 @@ from .requirement_store import (
     save_collection_point,
     save_field,
     save_source,
+    save_session,
     get_closure_check as load_closure_check,
 )
 from .doc_generator import generate_document
@@ -98,15 +102,23 @@ class DialogEngine:
         state.updated_at = datetime.now().isoformat()
 
         if state.stage == DialogStage.INTENT_UNDERSTANDING:
-            return await self._handle_intent_stage(state, user_message)
+            result = await self._handle_intent_stage(state, user_message)
         elif state.stage == DialogStage.DIMENSION_EXPANSION:
-            return await self._handle_dimension_stage(state, user_message)
+            result = await self._handle_dimension_stage(state, user_message)
         elif state.stage == DialogStage.CLOSURE_DETECTION:
-            return await self._handle_closure_stage(state, user_message)
+            result = await self._handle_closure_stage(state, user_message)
         elif state.stage == DialogStage.STRUCTURED_OUTPUT:
-            return await self._handle_output_stage(state, user_message)
+            result = await self._handle_output_stage(state, user_message)
         else:
-            return {"message": "对话已完成", "stage": state.stage.value}
+            result = {"message": "对话已完成", "stage": state.stage.value}
+
+        # 持久化会话状态到 PostgreSQL
+        try:
+            save_session(state.to_dict())
+        except Exception as e:
+            logger.warning(f"Session persist failed (non-fatal): {e}")
+
+        return result
 
     async def _handle_intent_stage(self, state: DialogState, user_message: str) -> dict:
         result = await self.decomp.understand_intent(user_message, state.history)
@@ -196,14 +208,9 @@ class DialogEngine:
     async def _handle_closure_stage(self, state: DialogState, user_message: str) -> dict:
         overall_score = state.closure_result.get("completeness_score", 0)
 
-        # 简单逻辑：用户确认或补充后重新检测
+        # 简单逻辑：用户确认后直接进入文档生成
         if "确认" in user_message or "生成" in user_message or overall_score >= 0.85:
-            state.stage = DialogStage.STRUCTURED_OUTPUT
-            return {
-                "stage": state.stage.value,
-                "message": "闭环检测通过，正在生成结构化文档...",
-                "next_action": "确认生成文档",
-            }
+            return await self._handle_output_stage(state, user_message)
 
         return {
             "stage": state.stage.value,

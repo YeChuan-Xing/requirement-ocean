@@ -2,11 +2,15 @@
 
 from __future__ import annotations
 import json
+import logging
 import uuid
 from abc import ABC, abstractmethod
 from datetime import datetime
 from pathlib import Path
 from typing import Any
+
+
+logger = logging.getLogger(__name__)
 
 from ..models.schemas import (
     DecisionDomain,
@@ -30,6 +34,52 @@ class LLMClient(ABC):
     @abstractmethod
     async def chat(self, system_prompt: str, user_message: str, **kwargs) -> str:
         ...
+
+
+class RealLLMClient(LLMClient):
+    """Real LLM client using OpenAI SDK with DeepSeek API (or any OpenAI-compatible endpoint)."""
+
+    def __init__(self) -> None:
+        from app.config import settings
+
+        if not settings.is_configured():
+            raise RuntimeError(
+                "LLM not configured: set LLM_API_KEY and LLM_MODEL in .env"
+            )
+
+        try:
+            from openai import AsyncOpenAI
+        except ImportError:
+            raise RuntimeError(
+                "openai package not installed; run: pip install openai>=1.30.0"
+            )
+
+        self._client = AsyncOpenAI(
+            api_key=settings.llm_api_key,
+            base_url=settings.base_url,
+            timeout=settings.llm_timeout,
+            max_retries=2,
+        )
+        self._model = settings.llm_model
+        self._temperature = settings.llm_temperature
+
+    async def chat(self, system_prompt: str, user_message: str, **kwargs: Any) -> str:
+        try:
+            response = await self._client.chat.completions.create(
+                model=self._model,
+                messages=[
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": user_message},
+                ],
+                temperature=kwargs.get("temperature", self._temperature),
+            )
+            content = response.choices[0].message.content
+            if content is None:
+                return ""
+            return content.strip()
+        except Exception as exc:
+            logger.error("LLM chat call failed: %s", exc)
+            raise
 
 
 class MockLLMClient(LLMClient):
@@ -101,7 +151,15 @@ class DecompEngine:
     DIMENSIONS = ["Who", "What", "When", "Where", "Why", "How", "Decision"]
 
     def __init__(self, llm_client: LLMClient | None = None, prompts_dir: Path | None = None):
-        self.llm = llm_client or MockLLMClient()
+        if llm_client is not None:
+            self.llm = llm_client
+        else:
+            try:
+                self.llm = RealLLMClient()
+                logger.info("RealLLMClient initialized with model=%s", self.llm._model)
+            except Exception as exc:
+                logger.warning("RealLLMClient unavailable (%s); falling back to MockLLMClient", exc)
+                self.llm = MockLLMClient()
         self.prompts_dir = prompts_dir or Path(__file__).parent.parent / "prompts"
 
     def _load_prompt(self, name: str) -> str:
