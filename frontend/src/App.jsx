@@ -31,6 +31,7 @@ export default function App() {
   const [document, setDocument] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
+  const [seedStarting, setSeedStarting] = useState(false)
   const startedRef = useRef(false)
 
   // 启动会话
@@ -108,6 +109,51 @@ export default function App() {
     }
   }
 
+  // 通过示例场景启动对话
+  const handleSeedScenario = async (scenarioName, initialText) => {
+    setMessages([])
+    setIntent(null)
+    setDimensions(null)
+    setClosure(null)
+    setFlags([])
+    setDocument('')
+    setStage('intent_understanding')
+    setError(null)
+    setSeedStarting(true)
+    try {
+      // 1. Start new session
+      const res = await fetch(`${API_BASE}/api/dialog/start`, { method: 'POST' })
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      const data = await res.json()
+      const newSessionId = data.session_id
+
+      // 2. Set session state
+      setSessionId(newSessionId)
+      setStage(data.stage)
+      setMessages([
+        { role: 'assistant', content: data.message },
+        { role: 'user', content: initialText },
+      ])
+
+      // 3. Send the seed message immediately
+      const msgRes = await fetch(`${API_BASE}/api/dialog/${newSessionId}/message`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: initialText }),
+      })
+      if (!msgRes.ok) throw new Error(`HTTP ${msgRes.status}`)
+      const msgData = await msgRes.json()
+      handleResponse(msgData)
+    } catch (e) {
+      setMessages((m) => [
+        ...m,
+        { role: 'assistant', content: `⚠️ 请求失败：${e.message}`, error: true },
+      ])
+    } finally {
+      setSeedStarting(false)
+    }
+  }
+
   // 新建会话
   const handleNewSession = async () => {
     setMessages([])
@@ -181,6 +227,7 @@ export default function App() {
           currentSessionId={sessionId}
           onRestore={handleRestoreSession}
           onNew={handleNewSession}
+          onStartSeedScenario={handleSeedScenario}
         />
         <section className="chat-column">
           <ChatArea messages={messages} loading={loading} />

@@ -31,7 +31,22 @@ function shortId(sessionId) {
   return sessionId ? sessionId.slice(0, 6).toUpperCase() : '??'
 }
 
-export default function SessionList({ currentSessionId, onRestore, onNew }) {
+const SEED_SCENARIOS = [
+  {
+    name: '供应商准入',
+    icon: '🏭',
+    desc: '企业需建立供应商准入流程，进行资质审查与风险评估',
+    initialText: '我们公司要建立供应商准入流程',
+  },
+  {
+    name: '风控审批',
+    icon: '🛡️',
+    desc: '设计交易风控审批系统，进行实时风险评级与自动分流',
+    initialText: '我需要设计一个风控审批系统',
+  },
+]
+
+export default function SessionList({ currentSessionId, onRestore, onNew, onStartSeedScenario }) {
   const [sessions, setSessions] = useState([])
   const [loading, setLoading] = useState(true)
   const [collapsed, setCollapsed] = useState(false)
@@ -107,6 +122,32 @@ export default function SessionList({ currentSessionId, onRestore, onNew }) {
       {/* 列表 */}
       {!collapsed && (
         <div className="sidebar-list">
+          {/* 示例场景入口 */}
+          <div className="seed-section">
+            <div className="seed-title">📖 示例场景</div>
+            <div className="seed-scenarios">
+              {SEED_SCENARIOS.map((sc) => (
+                <div
+                  key={sc.name}
+                  className="seed-card"
+                  onClick={() => onStartSeedScenario(sc.name, sc.initialText)}
+                  title={`体验完整流程：${sc.desc}`}
+                >
+                  <span className="seed-icon">{sc.icon}</span>
+                  <div className="seed-info">
+                    <div className="seed-name">{sc.name}</div>
+                    <div className="seed-desc">{sc.desc}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* 分隔线 */}
+          <div className="sidebar-divider"></div>
+
+          <div className="sidebar-history-label">历史会话</div>
+
           {loading && (
             <div className="sidebar-loading">加载中…</div>
           )}
