@@ -127,7 +127,11 @@ class DialogEngine:
         if result.get("confidence", 0) >= 0.7:
             # 意图足够明确，进入维度展开
             state.stage = DialogStage.DIMENSION_EXPANSION
-            dims_result = await self.decomp.expand_dimensions(result)
+            dims_result = await self.decomp.expand_dimensions(
+                result,
+                existing_dimensions=[],
+                conversation_summary="",
+            )
             state.dimensions_data = dims_result
             state.history.append({"role": "assistant", "content": json.dumps(dims_result, ensure_ascii=False)})
 
@@ -147,12 +151,92 @@ class DialogEngine:
                 "follow_up_questions": follow_ups,
             }
 
+    def _build_conversation_summary(self, history: list[dict]) -> str:
+        """从对话历史构建摘要，供增量维度展开使用"""
+        parts = []
+        # 取最近 4 轮有效对话（用户确认/补充类消息）
+        relevant = [
+            msg["content"]
+            for msg in history[-10:]
+            if msg.get("role") == "user" and msg.get("content", "").strip()
+        ]
+        for i, content in enumerate(relevant[-4:], 1):
+            short = content[:200] if len(content) > 200 else content
+            parts.append(f"第{i}轮: {short}")
+        return "\n".join(parts) if parts else "暂无对话历史"
+
+    def _track_dimension_changes(
+        self,
+        old_dims: list[dict],
+        new_dims: list[dict],
+        llm_new: list[str] | None,
+        llm_deepened: list[str] | None,
+    ) -> tuple[list[str], list[str]]:
+        """对比新旧维度列表，识别新增和深化的维度
+
+        优先使用 LLM 返回的 new_dimensions / deepened_dimensions，
+        如果 LLM 未提供，则通过对比计算。
+        """
+        old_names = {d.get("name", "") for d in old_dims}
+        new_names = {d.get("name", "") for d in new_dims}
+
+        if llm_new and llm_deepened:
+            # LLM 提供的变化信息已包含缺失维度中的新增
+            # 但仍需计算 deepended：对比 completeness 变化
+            old_by_name = {d.get("name", ""): d.get("completeness_score", 0) for d in old_dims}
+            computed_deepened = []
+            for nd in new_dims:
+                name = nd.get("name", "")
+                if name in old_by_name:
+                    new_score = nd.get("completeness_score", 0)
+                    if new_score > old_by_name.get(name, 0):
+                        computed_deepened.append(name)
+            return llm_new, computed_deepened or llm_deepened
+
+        # 程序化对比
+        new_ones = [n for n in new_names if n not in old_names]
+        old_by_name = {d.get("name", ""): d.get("completeness_score", 0) for d in old_dims}
+        deepened = []
+        for nd in new_dims:
+            name = nd.get("name", "")
+            if name in old_by_name:
+                new_score = nd.get("completeness_score", 0)
+                if new_score > old_by_name.get(name, 0):
+                    deepened.append(name)
+        return new_ones, deepened
+
     async def _handle_dimension_stage(self, state: DialogState, user_message: str) -> dict:
-        # 重新展开维度，融入用户补充
-        updated_dims = await self.decomp.expand_dimensions({
+        # 收集当前已有的维度信息用于增量展开
+        existing_dims = state.dimensions_data.get("dimensions", [])
+        prev_missing = state.dimensions_data.get("missing_dimensions", [])
+        conversation_summary = self._build_conversation_summary(state.history)
+
+        # 准备输入：融合意图 + 已有维度 + 用户补充
+        expand_input = {
             **state.intent_data,
             "user_supplement": user_message,
-        })
+            "missing_dimensions": prev_missing,
+        }
+
+        updated_dims = await self.decomp.expand_dimensions(
+            expand_input,
+            existing_dimensions=existing_dims,
+            conversation_summary=conversation_summary,
+        )
+
+        # 识别维度变化
+        llm_new = updated_dims.get("new_dimensions")
+        llm_deepened = updated_dims.get("deepened_dimensions")
+        new_dims, deepened_dims = self._track_dimension_changes(
+            existing_dims, updated_dims.get("dimensions", []), llm_new, llm_deepened
+        )
+
+        # 记录变化元数据
+        updated_dims["_meta"] = {
+            "new_dimensions": new_dims,
+            "deepened_dimensions": deepened_dims,
+        }
+
         state.dimensions_data = updated_dims
 
         overall = updated_dims.get("overall_completeness", 0)
@@ -198,11 +282,22 @@ class DialogEngine:
                 "next_action": "请补充闭环缺口信息，或确认生成文档",
             }
 
+        notes = []
+        if new_dims:
+            notes.append(f"新增维度：{'、'.join(new_dims)}")
+        if deepened_dims:
+            notes.append(f"深化维度：{'、'.join(deepened_dims)}")
+
         return {
             "stage": state.stage.value,
             "message": "维度展开尚不充分，请继续补充：",
             "dimensions": updated_dims,
             "missing": updated_dims.get("missing_dimensions", []),
+            "changes": {
+                "new": new_dims,
+                "deepened": deepened_dims,
+            },
+            "notes": "; ".join(notes) if notes else "暂无显著变化",
         }
 
     async def _handle_closure_stage(self, state: DialogState, user_message: str) -> dict:

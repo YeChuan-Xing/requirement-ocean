@@ -100,6 +100,24 @@ class MockLLMClient(LLMClient):
             }, ensure_ascii=False)
 
         if "5W1H" in system_prompt or "维度" in system_prompt:
+            # 判断是首次展开还是增量展开（检查 existing_dimensions 是否为空）
+            try:
+                user_data = json.loads(user_message)
+                existing = user_data.get("existing_dimensions", [])
+            except json.JSONDecodeError:
+                existing = []
+
+            if existing:
+                # 增量展开：沿用已有维度，适度深化
+                return json.dumps({
+                    "dimensions": existing,
+                    "missing_dimensions": ["When - 时效要求", "Where - 系统来源"],
+                    "overall_completeness": 0.72,
+                    "new_dimensions": [],
+                    "deepened_dimensions": [],
+                }, ensure_ascii=False)
+
+            # 首次展开
             return json.dumps({
                 "dimensions": [
                     {
@@ -138,8 +156,10 @@ class MockLLMClient(LLMClient):
                         ],
                     },
                 ],
-                "missing_dimensions": ["When - 时效要求", "Where - 系统来源"],
+                "missing_dimensions": ["When", "Where", "How", "Decision"],
                 "overall_completeness": 0.63,
+                "new_dimensions": ["Who - 供应商主体", "What - 准入标准", "Why - 风险评估"],
+                "deepened_dimensions": [],
             }, ensure_ascii=False)
 
         return json.dumps({"status": "ok", "message": "Mock response"}, ensure_ascii=False)
@@ -185,10 +205,33 @@ class DecompEngine:
         except json.JSONDecodeError:
             return {"raw_response": response, "confidence": 0.0}
 
-    async def expand_dimensions(self, intent: dict) -> dict:
-        """阶段2：5W1H+D 维度展开"""
+    async def expand_dimensions(
+        self,
+        intent: dict,
+        existing_dimensions: list | None = None,
+        conversation_summary: str = "",
+    ) -> dict:
+        """阶段2：5W1H+D 维度展开（支持增量）
+
+        Args:
+            intent: 意图理解结果
+            existing_dimensions: 已有的维度列表（首次展开传空列表或 None）
+            conversation_summary: 历史对话摘要（用于增量追问避免重复）
+        """
         prompt = self._load_prompt("dimension_expansion")
-        user_msg = json.dumps(intent, ensure_ascii=False)
+
+        input_data = {
+            "domain_name": intent.get("domain_name", ""),
+            "business_context": intent.get("business_context", ""),
+            "decision_purpose": intent.get("decision_purpose", ""),
+            "key_terms": intent.get("key_terms", []),
+            "existing_dimensions": existing_dimensions or [],
+            "missing_dimensions": intent.get("missing_dimensions", []),
+            "user_supplement": intent.get("user_supplement", ""),
+            "conversation_summary": conversation_summary or "",
+        }
+
+        user_msg = json.dumps(input_data, ensure_ascii=False)
         response = await self.llm.chat(system_prompt=prompt, user_message=user_msg)
         try:
             return json.loads(response)
